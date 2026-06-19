@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cart · Smart Grocery Price Comparator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <h1 class="page-title">Your Cart</h1>
+    <p class="page-subtitle">Review items, remove what you don't need, and see the best store to buy from.</p>
+
+    <div id="cartArea"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="/js/firebase.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    let allProducts = [];
+
+    requireAuth().then(async (user) => {
+      mountNav("cart", user);
+      const raw = await loadGroceries();
+      allProducts = raw.map(normalizeProduct).filter((p) => Object.keys(p.prices).length);
+      render();
+    });
+
+    // Recommend the single store where buying the whole cart is cheapest.
+    function recommendStore(cart) {
+      const totals = {};
+      STORE_FIELDS.forEach((f) => (totals[f] = { total: 0, missing: 0 }));
+      cart.forEach((item) => {
+        const product = allProducts.find((p) => p.name === item.name);
+        STORE_FIELDS.forEach((f) => {
+          if (product && product.prices[f] != null) {
+            totals[f].total += product.prices[f] * item.qty;
+          } else {
+            totals[f].missing += 1;
+          }
+        });
+      });
+      let best = null;
+      Object.entries(totals).forEach(([f, v]) => {
+        if (v.missing > 0) return;
+        if (best === null || v.total < best.total) best = { field: f, total: v.total };
+      });
+      return best;
+    }
+
+    function render() {
+      const cart = getCart();
+      const area = document.getElementById("cartArea");
+
+      if (!cart.length) {
+        area.innerHTML =
+          '<div class="empty-state"><div class="emoji">🛒</div><p>Your cart is empty.</p><a href="/compare.html" class="btn btn-primary" style="margin-top:14px">Browse Products</a></div>';
+        return;
+      }
+
+      const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const rec = recommendStore(cart);
+
+      const itemsHtml = cart
+        .map(
+          (c) => `
+        <div class="cart-item">
+          <div class="info">
+            <h4>${c.name}</h4>
+            <small>${c.category} · cheapest at ${c.store} · ₹${c.price} × ${c.qty}</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <strong>₹${c.price * c.qty}</strong>
+            <button class="btn btn-danger" data-del="${c.name}">🗑 Remove</button>
+          </div>
+        </div>`
+        )
+        .join("");
+
+      const recHtml = rec
+        ? `<div class="recommend-box">
+             <h4>⭐ Best Store Recommendation</h4>
+             <p>Buy your entire cart at <strong>${storeByField(rec.field).name}</strong> (${storeByField(rec.field).area}) for a total of <strong>₹${rec.total}</strong>.</p>
+           </div>`
+        : `<div class="recommend-box"><h4>⭐ Best Store Recommendation</h4><p>No single store stocks every item — your per-item cheapest total is ₹${subtotal}.</p></div>`;
+
+      area.innerHTML = `
+        <div class="card">${itemsHtml}</div>
+        ${recHtml}
+        <div class="card cart-summary">
+          <div class="summary-row"><span>Items</span><span>${cartCount()}</span></div>
+          <div class="summary-row"><span>Subtotal (cheapest per item)</span><span>₹${subtotal}</span></div>
+          <div class="summary-row total"><span>Total</span><span>₹${subtotal}</span></div>
+          <a href="/payment.html" class="btn btn-primary btn-block">Proceed to Payment →</a>
+        </div>`;
+
+      document.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          removeFromCart(btn.dataset.del);
+          toast("Item removed");
+          render();
+        });
+      });
+    }
+  </script>
+</body>
+</html>

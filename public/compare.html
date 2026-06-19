@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare Prices · Smart Grocery Price Comparator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <h1 class="page-title">Compare Prices</h1>
+    <p class="page-subtitle">Search products and compare across all 3 stores — cheapest is highlighted in green.</p>
+
+    <div class="toolbar">
+      <input id="search" class="search-box" type="text" placeholder="🔍 Search products (e.g. rice, milk, apple)…" />
+      <div id="chips" class="chips"></div>
+    </div>
+
+    <div id="results" class="grid"></div>
+    <div id="loading" class="loading">Loading products…</div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="/js/firebase.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    let allProducts = [];
+    let activeCategory = "All";
+    let searchTerm = "";
+
+    requireAuth().then(async (user) => {
+      mountNav("compare", user);
+      const raw = await loadGroceries();
+      allProducts = raw.map(normalizeProduct).filter((p) => Object.keys(p.prices).length);
+      document.getElementById("loading").style.display = "none";
+      renderChips();
+      render();
+    });
+
+    function renderChips() {
+      const cats = ["All", ...Array.from(new Set(allProducts.map((p) => p.category))).sort()];
+      document.getElementById("chips").innerHTML = cats
+        .map(
+          (c) =>
+            `<button class="chip ${c === activeCategory ? "active" : ""}" data-cat="${c}">${c}</button>`
+        )
+        .join("");
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          activeCategory = chip.dataset.cat;
+          renderChips();
+          render();
+        });
+      });
+    }
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      searchTerm = e.target.value.trim().toLowerCase();
+      render();
+    });
+
+    function render() {
+      const results = document.getElementById("results");
+      const filtered = allProducts.filter((p) => {
+        const matchCat = activeCategory === "All" || p.category === activeCategory;
+        const matchSearch = !searchTerm || p.name.toLowerCase().includes(searchTerm);
+        return matchCat && matchSearch;
+      });
+
+      if (!filtered.length) {
+        results.innerHTML =
+          '<div class="empty-state" style="grid-column:1/-1"><div class="emoji">🔎</div><p>No products found. Try a different search or category.</p></div>';
+        return;
+      }
+
+      results.innerHTML = filtered.map(productCard).join("");
+
+      document.querySelectorAll("[data-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = filtered[Number(btn.dataset.add)];
+          const best = cheapestStore(p.prices);
+          const store = storeByField(best.field);
+          addToCart({ name: p.name, category: p.category, price: best.price, store: store.name, storeField: best.field });
+          toast(`${p.name} added to cart`);
+        });
+      });
+    }
+
+    function productCard(p, i) {
+      const best = cheapestStore(p.prices);
+      const max = highestPrice(p.prices);
+      const savings = max - best.price;
+
+      const rows = STORE_FIELDS.filter((f) => p.prices[f] != null)
+        .map((f) => {
+          const store = storeByField(f);
+          const isBest = f === best.field;
+          return `
+            <div class="price-row ${isBest ? "cheapest" : ""}">
+              <span class="store-name">${store.name} ${isBest ? '<span class="best-badge">Cheapest</span>' : ""}</span>
+              <span>₹${p.prices[f]}</span>
+            </div>`;
+        })
+        .join("");
+
+      return `
+        <div class="product">
+          <span class="category-tag">${p.category}</span>
+          <h3>${p.name}</h3>
+          <div class="price-rows">${rows}</div>
+          ${savings > 0 ? `<div class="savings">💚 Save ₹${savings} buying at ${storeByField(best.field).name}</div>` : ""}
+          <button class="btn btn-primary btn-block" data-add="${i}">Add to Cart · ₹${best.price}</button>
+        </div>`;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home · Smart Grocery Price Comparator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="hero">
+      <h1>Welcome, <span id="userName">there</span>! 👋</h1>
+      <p>Find the cheapest grocery prices across Balayya, Sai RAM and Medium Bazzer. Compare, save, and order in minutes.</p>
+      <a href="/compare.html" class="btn btn-outline">Start Comparing Prices →</a>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="emoji">🔍</div>
+        <h3>Live Search</h3>
+        <p>Search products instantly as you type and filter by category.</p>
+      </div>
+      <div class="feature">
+        <div class="emoji">💚</div>
+        <h3>Cheapest Highlighted</h3>
+        <p>The lowest price across stores is highlighted in green with your savings.</p>
+      </div>
+      <div class="feature">
+        <div class="emoji">🛒</div>
+        <h3>Smart Cart</h3>
+        <p>Add items, remove anytime, and get the best store recommendation.</p>
+      </div>
+      <div class="feature">
+        <div class="emoji">💳</div>
+        <h3>Easy Payment</h3>
+        <p>Pay via UPI apps, cards, net banking or cash on delivery.</p>
+      </div>
+      <div class="feature">
+        <div class="emoji">🗺️</div>
+        <h3>Nearby Stores</h3>
+        <p>View all stores on an interactive OpenStreetMap.</p>
+      </div>
+      <div class="feature">
+        <div class="emoji">📱</div>
+        <h3>Mobile Friendly</h3>
+        <p>Fully responsive — works great on phones and desktops.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="/js/firebase.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    requireAuth().then((user) => {
+      mountNav("home", user);
+      document.getElementById("userName").textContent =
+        (user.displayName || user.email || "there").split(" ")[0];
+    });
+  </script>
+</body>
+</html>
