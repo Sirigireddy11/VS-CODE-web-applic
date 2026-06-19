@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login · Smart Grocery Price Comparator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="logo">🛒</div>
+      <h1>Smart Grocery Price Comparator</h1>
+      <p>Compare grocery prices across nearby stores and save on every cart.</p>
+      <button id="googleBtn" class="google-btn">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
+        Sign in with Google
+      </button>
+      <p id="status" style="margin-top:16px;font-size:0.85rem;color:var(--danger)"></p>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="/js/firebase.js"></script>
+  <script>
+    // If already signed in, skip straight to home.
+    auth.onAuthStateChanged((user) => {
+      if (user) window.location.href = "/home.html";
+    });
+
+    document.getElementById("googleBtn").addEventListener("click", () => {
+      const status = document.getElementById("status");
+      status.textContent = "";
+      auth
+        .signInWithPopup(provider)
+        .then(() => {
+          window.location.href = "/home.html";
+        })
+        .catch((err) => {
+          console.error(err);
+          if (err.code === "auth/popup-blocked") {
+            auth.signInWithRedirect(provider);
+          } else {
+            status.textContent = err.message || "Sign in failed. Please try again.";
+          }
+        });
+    });
+  </script>
+</body>
+</html>

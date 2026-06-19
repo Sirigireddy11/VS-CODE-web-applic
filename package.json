@@ -1,0 +1,20 @@
+{
+  "name": "smart-grocery-price-comparator",
+  "version": "1.0.0",
+  "description": "Compare grocery prices across nearby stores, find the cheapest, build a cart and pay.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "grocery",
+    "price-comparison",
+    "firebase",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

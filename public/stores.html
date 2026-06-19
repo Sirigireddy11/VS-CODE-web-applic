@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nearby Stores · Smart Grocery Price Comparator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <h1 class="page-title">Nearby Stores</h1>
+    <p class="page-subtitle">Our 3 partner stores across Chennai. Click a marker for details.</p>
+
+    <div id="map"></div>
+    <div id="storeList" class="store-list"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/firebase.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    requireAuth().then((user) => {
+      mountNav("stores", user);
+      initMap();
+      renderStoreList();
+    });
+
+    function initMap() {
+      const map = L.map("map").setView([13.06, 80.22], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+      }).addTo(map);
+
+      const bounds = [];
+      STORE_META.forEach((s) => {
+        const marker = L.marker([s.lat, s.lng]).addTo(map);
+        marker.bindPopup(`<strong>${s.name}</strong><br>${s.area}<br>(${s.lat}, ${s.lng})`);
+        bounds.push([s.lat, s.lng]);
+      });
+      if (bounds.length) map.fitBounds(bounds, { padding: [60, 60] });
+    }
+
+    function renderStoreList() {
+      document.getElementById("storeList").innerHTML = STORE_META.map(
+        (s) => `
+        <div class="store-card">
+          <h3>📍 ${s.name}</h3>
+          <p>${s.area}</p>
+          <p>Coordinates: ${s.lat}, ${s.lng}</p>
+        </div>`
+      ).join("");
+    }
+  </script>
+</body>
+</html>

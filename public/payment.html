@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment · Smart Grocery Price Comparator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <h1 class="page-title">Payment</h1>
+    <p class="page-subtitle">Choose how you'd like to pay and place your order.</p>
+
+    <div id="payArea"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="/js/firebase.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    const PAY_METHODS = [
+      { id: "gpay", label: "Google Pay", emoji: "🟢" },
+      { id: "phonepe", label: "PhonePe", emoji: "🟣" },
+      { id: "paytm", label: "Paytm", emoji: "🔵" },
+      { id: "bhim", label: "BHIM UPI", emoji: "🟠" },
+      { id: "credit", label: "Credit Card", emoji: "💳" },
+      { id: "debit", label: "Debit Card", emoji: "💳" },
+      { id: "netbanking", label: "Net Banking", emoji: "🏦" },
+      { id: "cod", label: "Cash on Delivery", emoji: "💵" },
+    ];
+
+    let selectedMethod = null;
+
+    requireAuth().then((user) => {
+      mountNav("cart", user);
+      render();
+    });
+
+    function render() {
+      const cart = getCart();
+      const area = document.getElementById("payArea");
+
+      if (!cart.length) {
+        area.innerHTML =
+          '<div class="empty-state"><div class="emoji">🛒</div><p>Your cart is empty — nothing to pay for.</p><a href="/compare.html" class="btn btn-primary" style="margin-top:14px">Browse Products</a></div>';
+        return;
+      }
+
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+
+      area.innerHTML = `
+        <div class="card" style="margin-bottom:18px">
+          <div class="summary-row total" style="border:none;padding:0"><span>Amount Payable</span><span>₹${total}</span></div>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--green-900);margin-bottom:14px">Select Payment Method</h3>
+          <div class="pay-options" id="payOptions">
+            ${PAY_METHODS.map(
+              (m) => `<div class="pay-option" data-method="${m.id}">
+                        <span class="emoji">${m.emoji}</span>${m.label}
+                      </div>`
+            ).join("")}
+          </div>
+          <button id="placeOrder" class="btn btn-primary btn-block" style="margin-top:18px" disabled>Select a method to continue</button>
+        </div>`;
+
+      const placeBtn = document.getElementById("placeOrder");
+      document.querySelectorAll(".pay-option").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          document.querySelectorAll(".pay-option").forEach((o) => o.classList.remove("selected"));
+          opt.classList.add("selected");
+          selectedMethod = PAY_METHODS.find((m) => m.id === opt.dataset.method);
+          placeBtn.disabled = false;
+          placeBtn.textContent = `Pay ₹${total} via ${selectedMethod.label}`;
+        });
+      });
+
+      placeBtn.addEventListener("click", () => placeOrder(total));
+    }
+
+    function placeOrder(total) {
+      const orderId = "SGPC" + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10);
+      clearCart();
+      document.getElementById("payArea").innerHTML = `
+        <div class="card confirm-box">
+          <div class="check">✅</div>
+          <h2 style="color:var(--green-900)">Order Confirmed!</h2>
+          <p style="color:var(--gray-500);margin-top:6px">Thank you for your order. Paid ₹${total} via ${selectedMethod.label}.</p>
+          <div class="order-id">Order ID: ${orderId}</div>
+          <p style="color:var(--gray-500)">Your groceries will be delivered soon.</p>
+          <a href="/home.html" class="btn btn-primary" style="margin-top:18px">Back to Home</a>
+        </div>`;
+      updateCartBadge();
+    }
+  </script>
+</body>
+</html>
